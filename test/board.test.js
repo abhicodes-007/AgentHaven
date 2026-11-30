@@ -343,6 +343,25 @@ test('HTTP: linking a folder shares the board as files', async () => {
   }
 });
 
+test('HTTP: linking a file path is a validation error', async () => {
+  const s = tmpStore();
+  const file = path.join(tmpDir('ah-link-file-'), 'note.txt');
+  fs.writeFileSync(file, 'not a folder');
+  const { server, url } = await start({ store: s });
+  try {
+    const res = await fetch(`${url}api/workboard`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dir: file }),
+    });
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error, /not a folder/);
+    assert.notEqual(s.getSettings().workboardDir, file);
+  } finally {
+    server.close();
+  }
+});
+
 test('connect: Gemini CLI (JSON) and Codex (TOML) keep their other settings', () => {
   const connect = require('../src/connect');
   const home = tmpDir('ah-home-');
